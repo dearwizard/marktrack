@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+/* Design tokens - Light mode */
+:root {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f5f5f7;
+  --bg-tertiary: #ebebf0;
+  --text-primary: #0f0f10;
+  --text-secondary: #6b7280;
+  --accent: #6366f1;
+  --accent-soft: #eef2ff;
+  --border: #e5e7eb;
+  --card-bg: #ffffff;
+  --sidebar-bg: #f9f9fb;
+  --success: #14b8a6;
+  --danger: #ef4444;
+}
+
+/* Dark mode tokens applied when html[data-theme="dark"] */
+html[data-theme="dark"] {
+  --bg-primary: #0f1117;
+  --bg-secondary: #1a1d27;
+  --bg-tertiary: #22263a;
+  --text-primary: #f0f0f5;
+  --text-secondary: #9ca3af;
+  --accent: #818cf8;
+  --accent-soft: #1e1b4b;
+  --border: #2d3148;
+  --card-bg: #1a1d27;
+  --sidebar-bg: #13151f;
+  --success: #14b8a6;
+  --danger: #ef4444;
+}
+
+/* Prefers-color-scheme default: respect OS unless overridden */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg-primary: #0f1117;
+    --bg-secondary: #1a1d27;
+    --bg-tertiary: #22263a;
+    --text-primary: #f0f0f5;
+    --text-secondary: #9ca3af;
+    --accent: #818cf8;
+    --accent-soft: #1e1b4b;
+    --border: #2d3148;
+    --card-bg: #1a1d27;
+    --sidebar-bg: #13151f;
+  }
+}
+
+/* Base styles */
+html, body, #__next {
+  height: 100%;
+}
+
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Typography tokens */
+.heading-1 { font-size: 28px; font-weight: 600; }
+.heading-2 { font-size: 22px; font-weight: 600; }
+.heading-3 { font-size: 18px; font-weight: 600; }
+
+.muted-label { font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); }
+
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* Utility: card */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+/* Small animations */
+.fade-in { animation: fadeIn 0.28s ease forwards; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity:1; transform: translateY(0); } }
+

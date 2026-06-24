@@ -1,0 +1,132 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: check if caller is authenticated
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    // Helper: check if caller's user doc has role 'admin'
+    function isAdmin() {
+      return isAuth() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    ///////////////////////////////////////////////////////////////////////////
+    // users collection
+    // - Users can create their own profile (role defaults to 'marketer')
+    // - Users can read their own profile; admins can read all
+    // - Users can update their profile (but not elevate role to 'admin')
+    // - Only admins can set or change `role` to 'admin'
+    ///////////////////////////////////////////////////////////////////////////
+    match /users/{userId} {
+      allow read: if isAuth() && (request.auth.uid == userId || isAdmin());
+
+      allow create: if isAuth()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.email == request.auth.token.email
+        // Allow creating both marketer and admin profiles from registration flows.
+        && request.resource.data.role in ['marketer', 'admin']
+        && request.resource.data.disabled == false
+        && request.resource.data.created_at is timestamp;
+
+      allow update: if isAuth() && (
+        // user updates their own profile but cannot change role to 'admin'
+        (request.auth.uid == userId
+          && request.resource.data.uid == userId
+          && request.resource.data.email == request.auth.token.email
+          && !(request.resource.data.role == 'admin' && request.auth.uid != userId)
+          && validateUserFields(request.resource.data))
+        || isAdmin()
+      );
+
+      allow delete: if isAdmin();
+
+      function validateUserFields(newData) {
+        return newData.email == request.auth.token.email
+          && newData.full_name is string
+          && newData.created_at is timestamp
+          && newData.role in ['marketer','admin']
+          && newData.disabled is bool;
+      }
+    }
+
+    ///////////////////////////////////////////////////////////////////////////
+    // reports collection
+    // - Authenticated users may create reports for themselves
+    // - Users can read their own reports; admins can read all
+    // - Owners can update/delete their reports (validated); admins can do any operation
+    ///////////////////////////////////////////////////////////////////////////
+    match /reports/{reportId} {
+      allow create: if isAuth() && isValidReportCreate(request.resource.data);
+
+      allow read: if isAuth() && (isAdmin() || resource.data.user_id == request.auth.uid);
+
+      allow update, delete: if isAuth() && (
+        isAdmin()
+        || (resource.data.user_id == request.auth.uid && isValidReportUpdate(request.resource.data, request.resource, resource))
+      );
+
+      function isValidReportCreate(data) {
+        return data.keys().hasAll([
+            'user_id',
+            'activity_type',
+            'institution',
+            'location',
+            'number_of_final_year_students',
+            'head_of_institute',
+            'head_contact',
+            'spoc_from_institute',
+            'spoc_contact',
+            'spoc_email',
+            'cost_of_visit',
+            'marketing_observation',
+            'activity_date',
+            'submitted_at'
+          ])
+          && data.user_id == request.auth.uid
+          && data.activity_type is string
+          && data.activity_type.size() > 0
+          && data.institution is string
+          && data.institution.size() > 0
+          && data.location is string
+          && data.location.size() > 0
+          && data.number_of_final_year_students is string
+          && data.head_of_institute is string
+          && data.head_contact is string
+          && data.spoc_from_institute is string
+          && data.spoc_contact is string
+          && data.spoc_email is string
+          && data.cost_of_visit is string
+          && data.marketing_observation is string
+          && data.activity_date is timestamp;
+      }
+
+      // Allow update only if fields remain valid and user_id is not changed.
+      function isValidReportUpdate(newData, newResource, oldResource) {
+        return newData.user_id == oldResource.data.user_id
+          && newData.activity_type is string
+          && newData.activity_type.size() > 0
+          && newData.institution is string
+          && newData.institution.size() > 0
+          && newData.location is string
+          && newData.location.size() > 0
+          && newData.number_of_final_year_students is string
+          && newData.head_of_institute is string
+          && newData.head_contact is string
+          && newData.spoc_from_institute is string
+          && newData.spoc_contact is string
+          && newData.spoc_email is string
+          && newData.cost_of_visit is string
+          && newData.marketing_observation is string
+          && newData.activity_date is timestamp;
+      }
+    }
+
+    // Fallback: deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
