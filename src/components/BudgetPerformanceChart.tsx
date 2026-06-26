@@ -314,6 +314,39 @@ export default function BudgetPerformanceChart({ reports = [], allUsers = [] }: 
   const downloadBudgetExcel = () => {
     if (filteredCampaigns.length === 0) return;
 
+    // Pre-process all reports to build a lookup mapping of institution name -> contact/location details
+    const institutionDetails: Record<string, {
+      location?: string;
+      headOfInstitute?: string;
+      headContact?: string;
+      spocFromInstitute?: string;
+      spocContact?: string;
+      spocEmail?: string;
+    }> = {};
+
+    reports.forEach((r) => {
+      if (!r.institution) return;
+      const key = r.institution.toLowerCase().trim();
+      
+      const loc = r.location;
+      const head = r.head_of_institute || r.extra_fields?.headOfHospital || r.extra_fields?.headOfInstitute;
+      const contact = r.head_contact || r.extra_fields?.contact || r.extra_fields?.headContact;
+      const spoc = r.spoc_from_institute || r.extra_fields?.spocFromInstitute || r.extra_fields?.headOfHR;
+      const spocCont = r.spoc_contact || r.extra_fields?.spocContact || r.extra_fields?.hrContact;
+      const email = r.spoc_email || r.extra_fields?.spocEmail || r.extra_fields?.emailOfContact;
+
+      if (!institutionDetails[key]) {
+        institutionDetails[key] = {};
+      }
+
+      if (loc && loc !== 'N/A' && loc.trim() !== '') institutionDetails[key].location = loc;
+      if (head && head !== 'N/A' && head.trim() !== '') institutionDetails[key].headOfInstitute = head;
+      if (contact && contact !== 'N/A' && contact.trim() !== '') institutionDetails[key].headContact = contact;
+      if (spoc && spoc !== 'N/A' && spoc.trim() !== '') institutionDetails[key].spocFromInstitute = spoc;
+      if (spocCont && spocCont !== 'N/A' && spocCont.trim() !== '') institutionDetails[key].spocContact = spocCont;
+      if (email && email !== 'N/A' && email.trim() !== '') institutionDetails[key].spocEmail = email;
+    });
+
     // Header row
     const headers = [
       'Date of Visit',
@@ -330,8 +363,14 @@ export default function BudgetPerformanceChart({ reports = [], allUsers = [] }: 
       'SPOC from Institute',
       'SPOC Contact',
       'SPOC Email',
-      'Marketing Observation'
+      'Marketing Observation',
+      'Additional Details'
     ];
+
+    const getVal = (val: string | undefined, fallback: string | undefined) => {
+      if (!val || val === 'N/A' || val.trim() === '') return fallback || 'N/A';
+      return val;
+    };
 
     const rows = filteredCampaigns.map((camp) => {
       // Find the corresponding original report for more details
@@ -341,22 +380,55 @@ export default function BudgetPerformanceChart({ reports = [], allUsers = [] }: 
       const reach = camp.reachCount;
       const costPerReach = reach > 0 ? (cost / reach).toFixed(2) : 'N/A';
 
+      const instKey = camp.institution.toLowerCase().trim();
+      const cached = institutionDetails[instKey] || {};
+
+      const headOfInstitute = getVal(originalReport?.head_of_institute || originalReport?.extra_fields?.headOfHospital || originalReport?.extra_fields?.headOfInstitute, cached.headOfInstitute);
+      const headContact = getVal(originalReport?.head_contact || originalReport?.extra_fields?.contact || originalReport?.extra_fields?.headContact, cached.headContact);
+      const spocFromInstitute = getVal(originalReport?.spoc_from_institute || originalReport?.extra_fields?.spocFromInstitute || originalReport?.extra_fields?.headOfHR, cached.spocFromInstitute);
+      const spocContact = getVal(originalReport?.spoc_contact || originalReport?.extra_fields?.spocContact || originalReport?.extra_fields?.hrContact, cached.spocContact);
+      const spocEmail = getVal(originalReport?.spoc_email || originalReport?.extra_fields?.spocEmail || originalReport?.extra_fields?.emailOfContact, cached.spocEmail);
+      const marketingObservation = getVal(originalReport?.marketing_observation || originalReport?.extra_fields?.marketingObservation || originalReport?.extra_fields?.feedbackFromClient, 'N/A');
+
+      // Collect any other dynamic extra fields that aren't mapped directly to standard columns
+      const extraList: string[] = [];
+      if (originalReport?.extra_fields) {
+        const excludedKeys = [
+          'headOfHospital', 'headOfInstitute', 'contact', 'headContact', 
+          'spocFromInstitute', 'headOfHR', 'spocContact', 'hrContact', 
+          'spocEmail', 'emailOfContact', 'marketingObservation', 'feedbackFromClient',
+          'institution', 'hospitalName', 'conferenceName', 'location', 
+          'finalYearStudents', 'numberOfFinalYearStudents', 'costOfVisit', 'date'
+        ];
+        Object.entries(originalReport.extra_fields).forEach(([key, val]) => {
+          if (val && !excludedKeys.includes(key)) {
+            const readableKey = key
+              .replace(/([A-Z])/g, ' $1')
+              .replace(/^./, str => str.toUpperCase())
+              .trim();
+            extraList.push(`${readableKey}: ${val}`);
+          }
+        });
+      }
+      const additionalDetails = extraList.join('; ') || 'N/A';
+
       return [
         camp.date,
         camp.marketerName,
         camp.institution,
         camp.activityType,
-        camp.location,
+        getVal(camp.location, cached.location),
         cost,
         reach,
         camp.reachLabel,
         costPerReach,
-        originalReport?.head_of_institute || 'N/A',
-        originalReport?.head_contact || 'N/A',
-        originalReport?.spoc_from_institute || 'N/A',
-        originalReport?.spoc_contact || 'N/A',
-        originalReport?.spoc_email || 'N/A',
-        originalReport?.marketing_observation || 'N/A'
+        headOfInstitute,
+        headContact,
+        spocFromInstitute,
+        spocContact,
+        spocEmail,
+        marketingObservation,
+        additionalDetails
       ];
     });
 

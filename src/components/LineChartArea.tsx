@@ -13,9 +13,9 @@ export default function LineChartArea({ data }: { data: { name: string; value: n
               <stop offset="100%" stopColor="#6366f1" stopOpacity={0.05} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-          <XAxis dataKey="name" stroke="var(--text-secondary)" />
-          <YAxis stroke="var(--text-secondary)" />
+          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" strokeOpacity={0.4} />
+          <XAxis dataKey="name" stroke="#64748b" fontSize={12} tickLine={false} />
+          <YAxis stroke="#64748b" fontSize={12} tickLine={false} />
           <Tooltip />
           <Line type="monotone" dataKey="value" stroke="#6366f1" strokeWidth={3} dot={{ r: 3 }} fillOpacity={1} />
         </LineChart>

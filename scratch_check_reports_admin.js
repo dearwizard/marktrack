@@ -14,13 +14,7 @@ async function check() {
   snap.forEach(doc => {
     const data = doc.data();
     console.log(`Report ID: ${doc.id}`);
-    console.log(`  Institution: ${data.institution}`);
-    console.log(`  Activity Type: ${data.activity_type}`);
-    console.log(`  Cost of Visit: ${data.cost_of_visit}`);
-    console.log(`  Number of Final Year Students: ${data.number_of_final_year_students}`);
-    console.log(`  User ID: ${data.user_id}`);
-    console.log(`  Submitted At: ${data.submitted_at?.toDate?.() || data.submitted_at}`);
-    console.log(`  Extra Fields:`, data.extra_fields);
+    console.log(JSON.stringify(data, null, 2));
   });
 }
 

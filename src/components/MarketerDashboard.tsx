@@ -7,6 +7,7 @@ import { fetchReportsForUser, type ActivityReport } from '@/lib/reports';
 import DonutChart from './DonutChart';
 import LineChartArea from './LineChartArea';
 import ActivityFeed from './ActivityFeed';
+import TargetsDashboard from './TargetsDashboard';
 import { AlertCircle } from 'lucide-react';
 
 export default function MarketerDashboard() {
@@ -94,22 +95,26 @@ export default function MarketerDashboard() {
     const dayCounts = [0, 0, 0, 0, 0, 0, 0]; // Sun=0, Mon=1, etc.
     reports.forEach((r) => {
       let date: Date | null = null;
-      if (r.activity_date) {
-        if (typeof r.activity_date.toDate === 'function') {
-          date = r.activity_date.toDate();
-        } else if (r.activity_date instanceof Date) {
-          date = r.activity_date;
+      const dateVal = r.submitted_at || r.activity_date;
+      if (dateVal) {
+        if (typeof dateVal.toDate === 'function') {
+          date = dateVal.toDate();
+        } else if (dateVal instanceof Date) {
+          date = dateVal;
         } else {
-          date = new Date(r.activity_date as any);
+          date = new Date(dateVal as any);
         }
       }
       if (date && !isNaN(date.getTime())) {
         const day = date.getDay();
+        console.log(`[DEBUG] Report: ${r.id}, dateVal:`, dateVal, `parsed Date:`, date.toString(), `day index:`, day, `day name:`, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day]);
         dayCounts[day]++;
       }
     });
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    return days.map((name, index) => ({ name, value: dayCounts[index] }));
+    const result = days.map((name, index) => ({ name, value: dayCounts[index] }));
+    console.log(`[DEBUG] Final lineData:`, JSON.stringify(result));
+    return result;
   }, [reports]);
 
   const activity = useMemo(() => {
@@ -206,6 +211,11 @@ export default function MarketerDashboard() {
               {card.subtitle && <p className="mt-2 text-sm text-slate-500">{card.subtitle}</p>}
             </div>
           ))}
+        </div>
+
+        {/* Expected vs. Achieved Targets Section */}
+        <div className="mt-6">
+          <TargetsDashboard reports={reports} isAdmin={false} />
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">

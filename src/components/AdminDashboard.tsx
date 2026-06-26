@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import ReportDetails from '@/components/ReportDetails';
+import TargetsDashboard from '@/components/TargetsDashboard';
 import { fetchAllReports, fetchAllUsers, computeMetrics } from '@/lib/admin';
 import type { ActivityReport } from '@/lib/reports';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip as RechartsTooltip, Legend } from 'recharts';
@@ -121,7 +122,10 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-
+          {/* MoM Target Metrics Section */}
+          <div className="mt-10">
+            <TargetsDashboard reports={reports} isAdmin={true} />
+          </div>
 
           <div className="mt-10 grid gap-6 lg:grid-cols-3">
             {/* Recent Reports Section (takes 2/3 columns on large screens) */}

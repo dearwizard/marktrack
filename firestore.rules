@@ -124,6 +124,16 @@ service cloud.firestore {
       }
     }
 
+    ///////////////////////////////////////////////////////////////////////////
+    // targets collection
+    // - Authenticated users may read expected targets
+    // - Only admins can set or update targets
+    ///////////////////////////////////////////////////////////////////////////
+    match /targets/{targetId} {
+      allow read: if isAuth();
+      allow write: if isAdmin();
+    }
+
     // Fallback: deny everything else
     match /{document=**} {
       allow read, write: if false;
