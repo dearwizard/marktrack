@@ -1,27 +1,31 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { auth } from '@/lib/firebase';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/components/AuthProvider';
 import ActivityReportForm from '@/components/ActivityReportForm';
 
 export default function MarketerReportsPage() {
-  const [userEmail, setUserEmail] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<'form' | 'table'>('form');
+  const { user, loading } = useAuth();
+  const router = useRouter();
 
   useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged((user) => {
-      if (user?.email) {
-        setUserEmail(user.email);
-      }
-      setLoading(false);
-    });
+    if (!loading && !user) {
+      router.replace('/login');
+      return;
+    }
+    if (!loading && user?.role === 'admin') {
+      router.replace('/login');
+      return;
+    }
+  }, [loading, user, router]);
 
-    return () => unsubscribe();
-  }, []);
-
-  if (loading) {
-    return <div className="flex items-center justify-center h-screen">Loading...</div>;
+  if (loading || !user || user.role === 'admin') {
+    return (
+      <div className="flex items-center justify-center h-screen bg-[#090b16]">
+        <p className="text-slate-400">Loading reports...</p>
+      </div>
+    );
   }
 
   return (

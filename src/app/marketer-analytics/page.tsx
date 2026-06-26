@@ -32,7 +32,7 @@ export default function MarketerAnalyticsPage() {
       return;
     }
     if (!loading && user?.role === 'admin') {
-      router.replace('/admin-analytics');
+      router.replace('/login');
       return;
     }
     if (!loading && user) {

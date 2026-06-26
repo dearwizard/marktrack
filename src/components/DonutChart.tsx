@@ -8,15 +8,11 @@ export default function DonutChart({ data }: { data: { name: string; value: numb
   const total = data.reduce((s, d) => s + d.value, 0);
 
   return (
-    <div className="card p-5">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="heading-3" style={{ color: 'var(--text-primary)' }}>My Reports by Activity</h3>
-        <div className="muted-label">{data.length} personal reports</div>
-      </div>
-      <div style={{ height: 260 }}>
+    <div className="w-full h-full flex flex-col justify-between">
+      <div className="flex-1 min-h-0">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <PieChart>
-            <Pie data={data} dataKey="value" nameKey="name" innerRadius={70} outerRadius={100} paddingAngle={4}>
+            <Pie data={data} dataKey="value" nameKey="name" innerRadius={60} outerRadius={90} paddingAngle={4}>
               {data.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
               ))}
@@ -25,7 +21,9 @@ export default function DonutChart({ data }: { data: { name: string; value: numb
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <div className="mt-3 text-sm text-[color:var(--text-secondary)]">Total: {total}</div>
+      <div className="text-center text-xs uppercase tracking-wider text-slate-500 font-semibold mt-2">
+        Total Submissions: {total}
+      </div>
     </div>
   );
 }

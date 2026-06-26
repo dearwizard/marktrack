@@ -223,16 +223,39 @@ export default function AdminDashboard() {
                             color: '#f8fafc',
                           }}
                         />
-                        <Legend
-                          verticalAlign="bottom"
-                          iconType="circle"
-                          iconSize={8}
-                          wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }}
-                        />
                       </PieChart>
                     </ResponsiveContainer>
                   )}
                 </div>
+
+                {/* Custom Vertical Legend / Category Descriptions */}
+                {pieData.length > 0 && (
+                  <div className="mt-6 border-t border-slate-800 pt-6 space-y-4">
+                    {pieData.map((entry, index) => {
+                      const color = getCellColor(entry.name, index);
+                      const total = reports.length;
+                      const percentage = total > 0 ? Math.round((entry.value / total) * 100) : 0;
+                      return (
+                        <div key={entry.name} className="flex items-center justify-between text-sm">
+                          <div className="flex items-center gap-3">
+                            <span
+                              className="w-3 h-3 rounded-full flex-shrink-0 animate-pulse"
+                              style={{
+                                backgroundColor: color,
+                                boxShadow: `0 0 8px ${color}66`,
+                              }}
+                            />
+                            <span className="text-slate-300 font-medium">{entry.name}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-white font-semibold">{entry.value}</span>
+                            <span className="text-xs text-slate-500 font-medium">({percentage}%)</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -11,7 +11,7 @@ import {
   Tooltip as RechartsTooltip,
   Cell,
 } from 'recharts';
-import { Filter, Calendar, BarChart3, TrendingUp, AlertCircle, Coins, Users, CheckCircle, X } from 'lucide-react';
+import { Filter, Calendar, BarChart3, TrendingUp, AlertCircle, Coins, Users, CheckCircle, X, Download } from 'lucide-react';
 import type { ActivityReport } from '@/lib/reports';
 
 interface ActivityCampaign {
@@ -24,6 +24,8 @@ interface ActivityCampaign {
   reachLabel: string; // e.g., "Final year students", "Students registered", etc.
   date: string; // YYYY-MM-DD
   location: string;
+  userId: string;
+  marketerName: string;
 }
 
 const ACTIVITY_CATEGORIES = {
@@ -86,6 +88,10 @@ const CustomTooltip = ({ active, payload }: any) => {
         
         <div className="space-y-1.5 text-slate-300">
           <div className="flex justify-between items-center text-xs">
+            <span className="text-slate-400">Marketer:</span>
+            <span className="font-semibold text-white">{data.marketerName}</span>
+          </div>
+          <div className="flex justify-between items-center text-xs">
             <span className="text-slate-400">Date of Visit:</span>
             <span className="font-medium text-slate-300">{formattedDate}</span>
           </div>
@@ -118,24 +124,39 @@ const CustomTooltip = ({ active, payload }: any) => {
 
 interface BudgetPerformanceChartProps {
   reports?: ActivityReport[];
+  allUsers?: any[];
 }
 
-export default function BudgetPerformanceChart({ reports = [] }: BudgetPerformanceChartProps) {
+export default function BudgetPerformanceChart({ reports = [], allUsers = [] }: BudgetPerformanceChartProps) {
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [marketerFilter, setMarketerFilter] = useState<string>('all');
   const [hoveredPoint, setHoveredPoint] = useState<ActivityCampaign | null>(null);
   const [isMounted, setIsMounted] = useState(false);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const itemsPerPage = 10;
+  const [selectedReport, setSelectedReport] = useState<ActivityReport | null>(null);
 
   React.useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  // Reset to page 1 when any filters change
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [startDate, endDate, categoryFilter, marketerFilter]);
 
   // Dynamic campaign data mapping from real marketer report submissions
   const campaigns = useMemo<ActivityCampaign[]>(() => {
     if (!reports || reports.length === 0) {
       return [];
     }
+
+    const marketerNames = allUsers.reduce((acc, cur) => {
+      acc[cur.uid] = cur.full_name || cur.email;
+      return acc;
+    }, {} as Record<string, string>);
 
     return reports
       .filter((report) => {
@@ -183,7 +204,7 @@ export default function BudgetPerformanceChart({ reports = [] }: BudgetPerforman
           reachLabel = 'Students Registered';
         } else if (category === 'Participation in Conferences') {
           const extra = report.extra_fields || {};
-          reachCount = parseFloat(extra.registrations || extra.targetProfessionals || extra.participants || '0') || 0;
+          reachCount = parseFloat(extra.registrations || extra.participants || '0') || 0;
           reachLabel = 'Registrations';
         } else if (category === 'Meetings with Hospitals') {
           const extra = report.extra_fields || {};
@@ -217,6 +238,8 @@ export default function BudgetPerformanceChart({ reports = [] }: BudgetPerforman
           }
         }
 
+        const userId = report.user_id || '';
+
         return {
           id: report.id,
           institution: report.institution,
@@ -227,14 +250,31 @@ export default function BudgetPerformanceChart({ reports = [] }: BudgetPerforman
           reachLabel,
           date: dateStr,
           location: report.location || 'N/A',
+          userId,
+          marketerName: marketerNames[userId] || `User (${userId.slice(0, 6)})`,
         };
       });
-  }, [reports]);
+  }, [reports, allUsers]);
+
+  // List of active marketers who have reports
+  const activeMarketersList = useMemo(() => {
+    const uids = Array.from(new Set(reports.map((r) => r.user_id).filter(Boolean)));
+    return uids
+      .map((uid) => {
+        const userObj = allUsers.find((u) => u.uid === uid);
+        return {
+          uid,
+          name: userObj ? (userObj.full_name || userObj.email) : `User (${uid.slice(0, 6)})`,
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [reports, allUsers]);
 
   // Filtered dataset
   const filteredCampaigns = useMemo(() => {
     return campaigns.filter((camp) => {
       const matchesCategory = categoryFilter === 'all' || camp.category === categoryFilter;
+      const matchesMarketer = marketerFilter === 'all' || camp.userId === marketerFilter;
       
       let matchesDate = true;
       if (startDate) {
@@ -244,9 +284,9 @@ export default function BudgetPerformanceChart({ reports = [] }: BudgetPerforman
         matchesDate = matchesDate && camp.date <= endDate;
       }
       
-      return matchesCategory && matchesDate;
+      return matchesCategory && matchesMarketer && matchesDate;
     });
-  }, [campaigns, startDate, endDate, categoryFilter]);
+  }, [campaigns, startDate, endDate, categoryFilter, marketerFilter]);
 
   // Real report aggregate metrics
   const metrics = useMemo(() => {
@@ -263,6 +303,79 @@ export default function BudgetPerformanceChart({ reports = [] }: BudgetPerforman
       costPerReach,
     };
   }, [filteredCampaigns]);
+
+  // Pagination calculation
+  const totalPages = Math.ceil(filteredCampaigns.length / itemsPerPage) || 1;
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentTableItems = useMemo(() => {
+    return filteredCampaigns.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredCampaigns, startIndex]);
+
+  const downloadBudgetExcel = () => {
+    if (filteredCampaigns.length === 0) return;
+
+    // Header row
+    const headers = [
+      'Date of Visit',
+      'Marketer Name',
+      'Institution',
+      'Activity Type',
+      'Location',
+      'Cost of Visit (INR)',
+      'Engagement Reach',
+      'Reach Unit Label',
+      'Cost per Reach Unit (INR)',
+      'Head of Institute',
+      'Head Contact',
+      'SPOC from Institute',
+      'SPOC Contact',
+      'SPOC Email',
+      'Marketing Observation'
+    ];
+
+    const rows = filteredCampaigns.map((camp) => {
+      // Find the corresponding original report for more details
+      const originalReport = reports.find((r) => r.id === camp.id);
+
+      const cost = camp.costOfVisit;
+      const reach = camp.reachCount;
+      const costPerReach = reach > 0 ? (cost / reach).toFixed(2) : 'N/A';
+
+      return [
+        camp.date,
+        camp.marketerName,
+        camp.institution,
+        camp.activityType,
+        camp.location,
+        cost,
+        reach,
+        camp.reachLabel,
+        costPerReach,
+        originalReport?.head_of_institute || 'N/A',
+        originalReport?.head_contact || 'N/A',
+        originalReport?.spoc_from_institute || 'N/A',
+        originalReport?.spoc_contact || 'N/A',
+        originalReport?.spoc_email || 'N/A',
+        originalReport?.marketing_observation || 'N/A'
+      ];
+    });
+
+    // Convert to CSV string
+    const csvContent = [
+      headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join(','),
+      ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
+
+    // Create Blob with UTF-8 BOM and trigger download
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `budget_report_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   return (
     <div className="fade-in mt-10 border-t border-slate-800 pt-8">
@@ -290,7 +403,7 @@ export default function BudgetPerformanceChart({ reports = [] }: BudgetPerforman
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="bg-transparent text-sm text-slate-200 outline-none cursor-pointer font-medium border-none p-0 focus:ring-0 [color-scheme:dark]"
+              className="bg-transparent text-sm text-slate-200 outline-none cursor-pointer font-medium p-0 focus:ring-0 [color-scheme:dark] border-none"
             />
           </div>
 
@@ -302,7 +415,7 @@ export default function BudgetPerformanceChart({ reports = [] }: BudgetPerforman
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="bg-transparent text-sm text-slate-200 outline-none cursor-pointer font-medium border-none p-0 focus:ring-0 [color-scheme:dark]"
+              className="bg-transparent text-sm text-slate-200 outline-none cursor-pointer font-medium p-0 focus:ring-0 [color-scheme:dark] border-none"
             />
           </div>
 
@@ -321,28 +434,173 @@ export default function BudgetPerformanceChart({ reports = [] }: BudgetPerforman
           )}
 
           {/* Activity Category Filter */}
-          <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-2xl px-3 py-2">
+          <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-2xl px-3.5 py-1.5">
             <Filter className="w-4 h-4 text-slate-400" />
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="bg-transparent text-sm text-slate-200 outline-none cursor-pointer pr-2 font-medium"
+              className="bg-transparent text-sm text-slate-200 outline-none cursor-pointer pr-8 font-medium border-none focus:ring-0 focus:outline-none"
             >
-              <option value="all">All Activities</option>
+              <option value="all" className="bg-slate-900 text-slate-100">All Activities</option>
               {Object.keys(ACTIVITY_CATEGORIES).map((cat) => (
-                <option key={cat} value={cat}>
+                <option key={cat} value={cat} className="bg-slate-900 text-slate-100">
                   {cat}
                 </option>
               ))}
             </select>
           </div>
+
+          {/* Marketer Filter */}
+          <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-2xl px-3.5 py-1.5">
+            <Users className="w-4 h-4 text-slate-400" />
+            <select
+              value={marketerFilter}
+              onChange={(e) => setMarketerFilter(e.target.value)}
+              className="bg-transparent text-sm text-slate-200 outline-none cursor-pointer pr-8 font-medium border-none focus:ring-0 focus:outline-none"
+            >
+              <option value="all" className="bg-slate-900 text-slate-100">All Marketers</option>
+              {activeMarketersList.map((m) => (
+                <option key={m.uid} value={m.uid} className="bg-slate-900 text-slate-100">
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Download Excel Button */}
+          <button
+            onClick={downloadBudgetExcel}
+            disabled={filteredCampaigns.length === 0}
+            className="flex items-center gap-2 px-4 py-2 bg-sky-600 hover:bg-sky-700 disabled:bg-slate-900 disabled:text-slate-500 disabled:border-slate-800 disabled:cursor-not-allowed border border-sky-600 text-white rounded-2xl text-sm font-semibold transition-all duration-200 shadow-sm cursor-pointer"
+            title="Download budget data as Excel/CSV"
+          >
+            <Download className="w-4 h-4" />
+            <span>Download Excel</span>
+          </button>
         </div>
       </div>
 
       {/* Grid containing Chart & Info Panel */}
       <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
-        {/* Scatter Plot Container */}
-        <div className="relative min-h-[250px] md:min-h-[300px] rounded-[24px] border border-slate-900 bg-slate-950/40 p-4 flex flex-col justify-center">
+        {/* Left Column: Table & Chart */}
+        <div className="space-y-6 min-w-0">
+          {/* Excel Export Brief Table */}
+          <div className="rounded-[24px] border border-slate-900 bg-slate-950/40 p-5 flex flex-col">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-slate-300">
+                  Export Data Preview
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Brief preview of the {filteredCampaigns.length} record{filteredCampaigns.length === 1 ? '' : 's'} matching current filters.
+                </p>
+              </div>
+            </div>
+            
+            <div className="overflow-x-auto rounded-xl border border-slate-900 bg-slate-950/60 max-h-[520px]">
+              <table className="min-w-full text-left text-sm text-slate-300 border-collapse">
+                <thead className="bg-slate-900/80 sticky top-0 z-10 border-b border-slate-850">
+                  <tr className="text-slate-400 font-semibold text-[11px] uppercase tracking-wider bg-slate-900">
+                    <th className="px-4 py-3.5">Date</th>
+                    <th className="px-4 py-3.5">Marketer</th>
+                    <th className="px-4 py-3.5">Institution</th>
+                    <th className="px-4 py-3.5">Category</th>
+                    <th className="px-4 py-3.5 text-right">Cost (₹)</th>
+                    <th className="px-4 py-3.5 text-right">Reach</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {currentTableItems.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-slate-500">
+                        No matching records.
+                      </td>
+                    </tr>
+                  ) : (
+                    currentTableItems.map((camp) => {
+                      const colors = ACTIVITY_CATEGORIES[camp.category] || {
+                        hex: '#cbd5e1',
+                        bg: 'bg-slate-500/10',
+                        border: 'border-slate-500/30',
+                        text: 'text-slate-400',
+                      };
+                      const isHovered = hoveredPoint?.id === camp.id;
+                      return (
+                        <tr
+                          key={camp.id}
+                          className={`border-b border-slate-900/60 transition-colors duration-150 cursor-pointer ${
+                            isHovered ? 'bg-slate-900/50 text-white' : 'hover:bg-slate-900/20'
+                          }`}
+                          onMouseEnter={() => setHoveredPoint(camp)}
+                          onMouseLeave={() => setHoveredPoint(null)}
+                          onClick={() => {
+                            const original = reports.find(r => r.id === camp.id);
+                            if (original) setSelectedReport(original || null);
+                          }}
+                        >
+                          <td className="px-4 py-4 whitespace-nowrap text-slate-400">
+                            {new Date(camp.date).toLocaleDateString(undefined, {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })}
+                          </td>
+                          <td className="px-4 py-4 whitespace-nowrap font-medium">
+                            {camp.marketerName}
+                          </td>
+                          <td className="px-4 py-4 font-medium max-w-[160px] truncate" title={camp.institution}>
+                            {camp.institution}
+                          </td>
+                          <td className="px-4 py-4 whitespace-nowrap">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${colors.bg} ${colors.border} ${colors.text}`}
+                            >
+                              {camp.category}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 text-right font-semibold text-emerald-400 whitespace-nowrap">
+                            ₹{camp.costOfVisit.toLocaleString('en-IN')}
+                          </td>
+                          <td className="px-4 py-4 text-right whitespace-nowrap">
+                            <span className="font-semibold text-sky-400 text-sm">{camp.reachCount.toLocaleString()}</span>
+                            <span className="text-[10px] text-slate-500 block mt-0.5">{camp.reachLabel}</span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Controls */}
+            {filteredCampaigns.length > itemsPerPage && (
+              <div className="flex items-center justify-between mt-3 px-1">
+                <span className="text-[11px] text-slate-500">
+                  Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredCampaigns.length)} of {filteredCampaigns.length}
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                    className="px-2.5 py-1 text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300 rounded-lg hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  >
+                    Prev
+                  </button>
+                  <button
+                    onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                    disabled={currentPage === totalPages}
+                    className="px-2.5 py-1 text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300 rounded-lg hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Scatter Plot Container */}
+          <div className="relative min-h-[250px] md:min-h-[300px] rounded-[24px] border border-slate-900 bg-slate-950/40 p-4 flex flex-col justify-center">
           {!isMounted ? (
             <div className="w-full h-[250px] md:h-[280px] flex items-center justify-center">
               <p className="text-sm text-slate-500 animate-pulse">Loading performance chart...</p>
@@ -358,7 +616,7 @@ export default function BudgetPerformanceChart({ reports = [] }: BudgetPerforman
           ) : (
             <div className="w-full h-[250px] md:h-[280px]">
               <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <ScatterChart margin={{ top: 10, right: 10, bottom: 10, left: 0 }}>
+                <ScatterChart margin={{ top: 20, right: 20, bottom: 30, left: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" opacity={0.4} />
                   <XAxis
                     type="number"
@@ -420,6 +678,10 @@ export default function BudgetPerformanceChart({ reports = [] }: BudgetPerforman
                            className="cursor-pointer transition-all duration-300 hover:scale-125"
                            onMouseEnter={() => setHoveredPoint(entry)}
                            onMouseLeave={() => setHoveredPoint(null)}
+                           onClick={() => {
+                             const original = reports.find(r => r.id === entry.id);
+                             if (original) setSelectedReport(original || null);
+                           }}
                            style={{
                              filter: isHovered
                                ? `drop-shadow(0 0 10px ${colors.hex})`
@@ -434,6 +696,7 @@ export default function BudgetPerformanceChart({ reports = [] }: BudgetPerforman
               </ResponsiveContainer>
             </div>
           )}
+        </div>
         </div>
 
         {/* Sidebar Info Card */}
@@ -525,6 +788,188 @@ export default function BudgetPerformanceChart({ reports = [] }: BudgetPerforman
           </div>
         </div>
       </div>
+
+      {/* Report Details Modal */}
+      {selectedReport && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in">
+          <div className="w-full max-w-3xl rounded-[32px] border border-slate-800 bg-slate-950 p-8 shadow-2xl overflow-y-auto max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-slate-900 pb-5 mb-6">
+              <div>
+                <span className="text-xs uppercase tracking-[0.24em] text-slate-500 font-semibold">Report Submission Details</span>
+                <h3 className="text-2xl font-bold text-white mt-1">
+                  {selectedReport.institution || 'Activity Report'}
+                </h3>
+              </div>
+              <button
+                onClick={() => setSelectedReport(null)}
+                className="flex items-center justify-center p-2 rounded-2xl bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="space-y-6">
+              {/* Primary Stats Grid */}
+              <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+                <div className="rounded-2xl border border-slate-950 bg-slate-900/40 p-4">
+                  <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-bold">Marketer</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-200">
+                    {(() => {
+                      const userObj = allUsers.find(u => u.uid === selectedReport.user_id);
+                      return userObj ? (userObj.full_name || userObj.email) : `User (${selectedReport.user_id.slice(0, 6)})`;
+                    })()}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-slate-950 bg-slate-900/40 p-4">
+                  <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-bold">Activity Type</span>
+                  <p className="mt-1 text-sm font-semibold text-sky-400">{selectedReport.activity_type}</p>
+                </div>
+                <div className="rounded-2xl border border-slate-950 bg-slate-900/40 p-4">
+                  <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-bold">Location</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-200">{selectedReport.location}</p>
+                </div>
+                <div className="rounded-2xl border border-slate-950 bg-slate-900/40 p-4">
+                  <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-bold">Date of Visit</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-200">
+                    {(() => {
+                      try {
+                        const d = typeof selectedReport.activity_date?.toDate === 'function'
+                          ? selectedReport.activity_date.toDate()
+                          : new Date(selectedReport.activity_date as any);
+                        return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+                      } catch (e) {
+                        return 'N/A';
+                      }
+                    })()}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-slate-950 bg-slate-900/40 p-4">
+                  <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-bold">Cost of Visit</span>
+                  <p className="mt-1 text-sm font-bold text-emerald-400">
+                    ₹{parseFloat((selectedReport.cost_of_visit || '').replace(/[^0-9.]/g, '') || '0').toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-slate-950 bg-slate-900/40 p-4">
+                  <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-bold">Metric Value</span>
+                  <p className="mt-1 text-sm font-bold text-indigo-400">
+                    {(() => {
+                      const cost = parseFloat((selectedReport.cost_of_visit || '').replace(/[^0-9.]/g, '') || '0');
+                      let reach = 0;
+                      let label = 'Reach';
+
+                      const type = selectedReport.activity_type || '';
+                      if (type === 'Meetings with Institutes') {
+                        reach = parseFloat(selectedReport.number_of_final_year_students) || 0;
+                        label = 'Final Year Students';
+                      } else if (type === 'Campaigns Conducted') {
+                        const extra = selectedReport.extra_fields || {};
+                        reach = parseFloat(extra.studentsRegistered || extra.studentsAttended || '0') || 0;
+                        label = 'Students Registered';
+                      } else if (type === 'Participation in Conferences') {
+                        const extra = selectedReport.extra_fields || {};
+                        reach = parseFloat(extra.registrations || extra.participants || '0') || 0;
+                        label = 'Registrations';
+                      } else if (type === 'Meetings with Hospitals') {
+                        const extra = selectedReport.extra_fields || {};
+                        reach = parseFloat(extra.beds || extra.employees || '0') || 0;
+                        label = 'Beds';
+                      } else {
+                        reach = parseFloat(selectedReport.number_of_final_year_students) || 0;
+                        label = 'Students';
+                      }
+
+                      return `${reach.toLocaleString()} (${label})`;
+                    })()}
+                  </p>
+                </div>
+              </div>
+
+              {/* Secondary Details Grid */}
+              <div className="grid gap-6 md:grid-cols-2">
+                {/* Contact / SPOC details */}
+                {(selectedReport.head_of_institute || selectedReport.head_contact || selectedReport.spoc_from_institute) && (
+                  <div className="rounded-[24px] border border-slate-900 bg-slate-900/20 p-5 space-y-4">
+                    <h4 className="text-xs uppercase tracking-wider text-slate-400 font-bold border-b border-slate-900 pb-2">
+                      Key Contacts
+                    </h4>
+                    <div className="space-y-3 text-xs text-slate-300">
+                      {selectedReport.head_of_institute && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Head of Institute/Hospital:</span>
+                          <span className="font-semibold text-slate-200">{selectedReport.head_of_institute}</span>
+                        </div>
+                      )}
+                      {selectedReport.head_contact && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Head Contact:</span>
+                          <span className="font-semibold text-slate-200">{selectedReport.head_contact}</span>
+                        </div>
+                      )}
+                      {selectedReport.spoc_from_institute && (
+                        <div className="flex justify-between border-t border-slate-900/60 pt-2 mt-2">
+                          <span className="text-slate-500">SPOC Name:</span>
+                          <span className="font-semibold text-slate-200">{selectedReport.spoc_from_institute}</span>
+                        </div>
+                      )}
+                      {selectedReport.spoc_contact && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">SPOC Contact:</span>
+                          <span className="font-semibold text-slate-200">{selectedReport.spoc_contact}</span>
+                        </div>
+                      )}
+                      {selectedReport.spoc_email && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">SPOC Email:</span>
+                          <span className="font-semibold text-slate-200">{selectedReport.spoc_email}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Extra fields details */}
+                {selectedReport.extra_fields && Object.keys(selectedReport.extra_fields).length > 0 && (
+                  <div className="rounded-[24px] border border-slate-900 bg-slate-900/20 p-5 space-y-4">
+                    <h4 className="text-xs uppercase tracking-wider text-slate-400 font-bold border-b border-slate-900 pb-2">
+                      Extra Information
+                    </h4>
+                    <div className="space-y-3 text-xs text-slate-300">
+                      {Object.entries(selectedReport.extra_fields).map(([key, val]) => {
+                        if (!val) return null;
+                        // Format CamelCase or snake_case key to human readable
+                        const readableKey = key
+                          .replace(/([A-Z])/g, ' $1')
+                          .replace(/^./, str => str.toUpperCase())
+                          .trim();
+                        return (
+                          <div key={key} className="flex justify-between">
+                            <span className="text-slate-500">{readableKey}:</span>
+                            <span className="font-semibold text-slate-200">{val}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Marketing Observation */}
+              {selectedReport.marketing_observation && (
+                <div className="rounded-[24px] border border-slate-900 bg-slate-900/20 p-5">
+                  <h4 className="text-xs uppercase tracking-wider text-slate-400 font-bold border-b border-slate-900 pb-2 mb-3">
+                    Marketing Observations
+                  </h4>
+                  <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">
+                    {selectedReport.marketing_observation}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

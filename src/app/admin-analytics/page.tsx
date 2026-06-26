@@ -34,7 +34,7 @@ export default function AdminAnalyticsPage() {
       return;
     }
     if (!loading && user?.role !== 'admin') {
-      router.replace('/');
+      router.replace('/login');
       return;
     }
     if (!loading && user?.role === 'admin') {

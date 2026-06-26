@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
-import { fetchAllReports, computeMetrics } from '@/lib/admin';
+import { fetchAllReports, fetchAllUsers, computeMetrics } from '@/lib/admin';
 import type { ActivityReport } from '@/lib/reports';
 import BudgetPerformanceChart from '@/components/BudgetPerformanceChart';
 
@@ -11,6 +11,7 @@ export default function AdminBudgetPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [reports, setReports] = useState<ActivityReport[]>([]);
+  const [allUsers, setAllUsers] = useState<any[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
@@ -19,14 +20,18 @@ export default function AdminBudgetPage() {
       return;
     }
     if (!loading && user?.role !== 'admin') {
-      router.replace('/');
+      router.replace('/login');
       return;
     }
     if (!loading && user?.role === 'admin') {
       const loadData = async () => {
         try {
-          const reportData = await fetchAllReports();
+          const [reportData, usersData] = await Promise.all([
+            fetchAllReports(),
+            fetchAllUsers(),
+          ]);
           setReports(reportData);
+          setAllUsers(usersData);
         } catch (error) {
           console.error('Unable to load budget data:', error);
         } finally {
@@ -81,7 +86,7 @@ export default function AdminBudgetPage() {
             </div>
 
             {/* Budget vs. Performance Scatter Plot Chart */}
-            <BudgetPerformanceChart reports={reports} />
+            <BudgetPerformanceChart reports={reports} allUsers={allUsers} />
           </div>
         </div>
       </main>

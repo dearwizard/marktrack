@@ -73,7 +73,7 @@ const ACTIVITIES: Activity[] = [
     fields: [
       { name: 'conferenceName', label: 'Conference Name', type: 'text', required: true },
       { name: 'location', label: 'Location', type: 'text', required: true },
-      { name: 'targetProfessionals', label: 'Target professionals', type: 'number', required: true },
+      { name: 'targetProfessionals', label: 'Target professionals', type: 'text', required: true },
       { name: 'participants', label: 'No. Participants of Conf.', type: 'number', required: true },
       { name: 'footFalls', label: 'foot falls of participants', type: 'number', required: false },
       { name: 'registrations', label: 'No. of registrations', type: 'number', required: false },
@@ -266,7 +266,9 @@ export default function ActivityReportForm() {
     const normalizeValue = (value: unknown) => String(value ?? '').trim();
     const extraFields = { ...formData } as globalThis.Record<string, string>;
 
-    const institution = normalizeValue(formData.institution);
+    const institution = normalizeValue(
+      formData.institution ?? formData.hospitalName ?? formData.conferenceName
+    );
     const location = normalizeValue(formData.location);
     const numberOfFinalYearStudents = normalizeValue(
       formData.finalYearStudents ?? formData.numberOfFinalYearStudents
@@ -282,6 +284,8 @@ export default function ActivityReportForm() {
 
     [
       'institution',
+      'hospitalName',
+      'conferenceName',
       'location',
       'finalYearStudents',
       'numberOfFinalYearStudents',
@@ -331,72 +335,74 @@ export default function ActivityReportForm() {
   return (
     <div className="min-h-screen bg-[#090b16] text-slate-100">
       <div className="mx-auto max-w-[1280px] px-6 py-8 md:px-10">
-        <div className="mb-8">
-          <h1 className="text-4xl font-semibold text-white">Activity Report Form</h1>
-          <p className="mt-2 text-slate-400">Select an activity and fill in the required details</p>
-          {errorMessage && (
-            <div className="mt-4 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
-              {errorMessage}
-            </div>
-          )}
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-4xl font-semibold text-white">Activity Report Form</h1>
+            <p className="mt-2 text-slate-400">Select an activity and fill in the required details</p>
+          </div>
+          <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-2xl px-5 py-3 min-w-[320px]">
+            <select
+              value={selectedActivityId}
+              onChange={(event) => handleActivityChange(event.target.value)}
+              className="w-full bg-transparent text-base text-slate-200 outline-none cursor-pointer pr-10 font-semibold border-none focus:ring-0 focus:outline-none [color-scheme:dark]"
+            >
+              <option value="" className="bg-slate-900 text-slate-100">Select an activity</option>
+              {ACTIVITIES.map((activity) => (
+                <option key={activity.id} value={activity.id} className="bg-slate-900 text-slate-100">
+                  {activity.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="h-full">
-          <div className="grid gap-6 lg:grid-cols-2 items-stretch">
-            {/* Activity Selection & Basic Fields (Left Column) */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6 shadow-lg h-full flex flex-col justify-between">
-              <div>
-                <h2 className="text-xl font-semibold text-white mb-4">Select Activity</h2>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Activity</label>
-                <select
-                  value={selectedActivityId}
-                  onChange={(event) => handleActivityChange(event.target.value)}
-                  className="w-full rounded-2xl border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
-                >
-                  <option value="">Select an activity</option>
-                  {ACTIVITIES.map((activity) => (
-                    <option key={activity.id} value={activity.id}>
-                      {activity.name}
-                    </option>
-                  ))}
-                </select>
+        {errorMessage && (
+          <div className="mb-8 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
+            {errorMessage}
+          </div>
+        )}
 
-                {/* Left portion of form fields (Basic Details) */}
-                {showForm && selectedActivity && leftFields.length > 0 && (
-                  <div className="mt-8 pt-6 border-t border-slate-800 space-y-4">
-                    <h3 className="text-sm font-semibold text-sky-400 mb-3">Basic Information</h3>
-                    {leftFields.map((field) => (
-                      <div key={field.name}>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">
-                          {field.label}
-                          {field.required && <span className="text-red-400 ml-1">*</span>}
-                        </label>
-                        {field.type === 'textarea' ? (
-                          <textarea
-                            value={formData[field.name] || ''}
-                            onChange={(e) => handleInputChange(field.name, e.target.value)}
-                            placeholder={`Enter ${field.label.toLowerCase()}`}
-                            rows={3}
-                            className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
-                          />
-                        ) : (
-                          <input
-                            type={field.type}
-                            value={formData[field.name] || ''}
-                            onChange={(e) => handleInputChange(field.name, e.target.value)}
-                            placeholder={`Enter ${field.label.toLowerCase()}`}
-                            className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
-                          />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+        {showForm && selectedActivity ? (
+          <form onSubmit={handleSubmit} className="h-full">
+            <div className="grid gap-6 lg:grid-cols-2 items-stretch">
+              {/* Basic Fields (Left Column) */}
+              <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6 shadow-lg h-full flex flex-col justify-between">
+                <div>
+                  <h2 className="text-xl font-semibold text-white mb-4">Basic Information</h2>
+                  
+                  {leftFields.length > 0 && (
+                    <div className="space-y-4">
+                      {leftFields.map((field) => (
+                        <div key={field.name}>
+                          <label className="block text-sm font-medium text-slate-300 mb-2">
+                            {field.label}
+                            {field.required && <span className="text-red-400 ml-1">*</span>}
+                          </label>
+                          {field.type === 'textarea' ? (
+                            <textarea
+                              value={formData[field.name] || ''}
+                              onChange={(e) => handleInputChange(field.name, e.target.value)}
+                              placeholder={`Enter ${field.label.toLowerCase()}`}
+                              rows={3}
+                              className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+                            />
+                          ) : (
+                            <input
+                              type={field.type}
+                              value={formData[field.name] || ''}
+                              onChange={(e) => handleInputChange(field.name, e.target.value)}
+                              placeholder={`Enter ${field.label.toLowerCase()}`}
+                              className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
 
-            {/* Additional Fields & Action Buttons (Right Column) */}
-            {showForm && selectedActivity ? (
+              {/* Additional Fields & Action Buttons (Right Column) */}
               <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6 shadow-lg h-full flex flex-col justify-between">
                 <div>
                   <h2 className="text-xl font-semibold text-white mb-2">{selectedActivity.name}</h2>
@@ -451,13 +457,13 @@ export default function ActivityReportForm() {
                   </button>
                 </div>
               </div>
-            ) : (
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/20 p-8 flex items-center justify-center text-slate-500 text-sm text-center min-h-[200px] h-full w-full">
-                Please select an activity from the dropdown to fill out the report form.
-              </div>
-            )}
+            </div>
+          </form>
+        ) : (
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/20 p-8 flex items-center justify-center text-slate-500 text-sm text-center min-h-[250px] w-full">
+            Please select an activity from the dropdown at the top to fill out the report form.
           </div>
-        </form>
+        )}
 
         {selectedRecord && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
@@ -490,9 +496,19 @@ export default function ActivityReportForm() {
                     if (!value) return null;
                     const recordActivity = ACTIVITIES.find((activity) => activity.id === selectedRecord.activityId);
                     const field = recordActivity?.fields.find((f) => f.name === key);
+                    let label = field?.label || key;
+                    if (key === 'institution') {
+                      if (selectedRecord.activityId === 'meetings-hospitals') {
+                        label = 'Hospital Name';
+                      } else if (selectedRecord.activityId === 'participation-conferences') {
+                        label = 'Conference Name';
+                      } else {
+                        label = 'Institution';
+                      }
+                    }
                     return (
                       <div key={key} className="rounded-2xl bg-slate-900 p-4">
-                        <p className="text-xs uppercase tracking-[0.24em] text-slate-500">{field?.label || key}</p>
+                        <p className="text-xs uppercase tracking-[0.24em] text-slate-500">{label}</p>
                         <p className="mt-2 text-sm text-slate-200 break-words">{String(value)}</p>
                       </div>
                     );
@@ -519,9 +535,19 @@ export default function ActivityReportForm() {
                           if (!value) return null;
                           const recordActivity = ACTIVITIES.find((activity) => activity.id === record.activityId);
                           const field = recordActivity?.fields.find((f) => f.name === key);
+                          let label = field?.label || key;
+                          if (key === 'institution') {
+                            if (record.activityId === 'meetings-hospitals') {
+                              label = 'Hospital Name';
+                            } else if (record.activityId === 'participation-conferences') {
+                              label = 'Conference Name';
+                            } else {
+                              label = 'Institution';
+                            }
+                          }
                           return (
                             <div key={key} className="flex gap-2">
-                              <span className="text-slate-500 min-w-fit">{field?.label || key}:</span>
+                              <span className="text-slate-500 min-w-fit">{label}:</span>
                               <span className="text-slate-300 break-words">
                                 {typeof value === 'string' && value.length > 50
                                   ? `${value.substring(0, 50)}...`
