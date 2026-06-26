@@ -85,7 +85,13 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-sm text-zinc-500">
-          If you need an account, contact your administrator.
+          If you need a marketer account, contact your administrator.
+        </p>
+        <p className="mt-2 text-center text-sm text-zinc-500">
+          Need to create an administrator account?{' '}
+          <Link href="/register" className="font-medium text-sky-600 hover:text-sky-700">
+            Register here
+          </Link>
         </p>
       </div>
     </main>

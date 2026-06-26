@@ -15,8 +15,8 @@ export default function RegisterAdminPage() {
     }
     
     if (!loading && !user) {
-      // Redirect directly to direct admin signup (no admin code needed)
-      router.replace("/register/admin/direct");
+      // Redirect directly to the admin code signup
+      router.replace("/register/admin-code");
     }
   }, [loading, user, router]);
 

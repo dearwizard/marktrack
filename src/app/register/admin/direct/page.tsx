@@ -11,6 +11,7 @@ export default function RegisterAdminDirectPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [adminCode, setAdminCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [registering, setRegistering] = useState(false);
 
@@ -35,8 +36,13 @@ export default function RegisterAdminDirectPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setRegistering(true);
 
+    if (adminCode !== "ADMIN2026") {
+      setError("Invalid admin code. Please check and try again.");
+      return;
+    }
+
+    setRegistering(true);
     try {
       await register(fullName, email, password, "admin");
       router.push("/dashboard");
@@ -59,7 +65,7 @@ export default function RegisterAdminDirectPage() {
 
         <h1 className="text-3xl font-semibold text-zinc-900">Direct admin signup</h1>
         <p className="mt-2 text-sm text-zinc-600">
-          Create an administrator account directly. This route is intended for trusted users when an admin account already exists.
+          Create an administrator account directly. A valid verification code is required.
         </p>
 
         <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
@@ -93,6 +99,18 @@ export default function RegisterAdminDirectPage() {
               onChange={(event) => setPassword(event.target.value)}
               required
               minLength={6}
+              className="mt-2 w-full rounded-2xl border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+            />
+          </label>
+
+          <label className="block">
+            <span className="text-sm font-medium text-zinc-700">Admin code</span>
+            <input
+              type="password"
+              value={adminCode}
+              onChange={(event) => setAdminCode(event.target.value)}
+              required
+              placeholder="Enter the admin verification code"
               className="mt-2 w-full rounded-2xl border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
             />
           </label>
