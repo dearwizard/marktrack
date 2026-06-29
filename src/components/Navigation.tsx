@@ -51,6 +51,7 @@ export default function Navigation() {
   const navItems = [
     { id: 'dashboard', name: 'Dashboard', href: '/dashboard', icon: '📊' },
     { id: 'reports', name: 'My Reports', href: '/dashboard', icon: '📋' },
+    { id: 'profiles', name: 'Profiles', href: '/profiles', icon: '💼' },
     { id: 'analytics', name: 'Analytics', href: '/dashboard', icon: '📈' },
   ];
 

@@ -38,18 +38,6 @@ export default function MarketerPortal({ user }: MarketerPortalProps) {
   // Determine which fields should be shown for each activity type (based on image columns).
   const isVisible = (field: string) => {
     const map: Record<string, string[]> = {
-      "Meetings with Institutes": [
-        "institution",
-        "location",
-        "numberOfFinalYearStudents",
-        "headOfInstitute",
-        "headContact",
-        "spocFromInstitute",
-        "spocContact",
-        "spocEmail",
-        "costOfVisit",
-        "marketingObservation",
-      ],
       "Follow up with Institutes": [
         "institution",
         "location",
@@ -75,19 +63,6 @@ export default function MarketerPortal({ user }: MarketerPortalProps) {
         "participantsCount",
         "footFalls",
         "registrations",
-        "costOfVisit",
-        "marketingObservation",
-      ],
-      "Meetings with Hospitals": [
-        "institution",
-        "location",
-        "beds",
-        "employees",
-        "headOfHospital",
-        "headContact",
-        "headOfHR",
-        "hrContact",
-        "contactEmail",
         "costOfVisit",
         "marketingObservation",
       ],
@@ -230,11 +205,9 @@ export default function MarketerPortal({ user }: MarketerPortalProps) {
                   className="mt-2 w-full rounded-2xl border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
                 >
                   <option value="">Select an activity</option>
-                  <option value="Meetings with Institutes">Meetings with Institutes</option>
                   <option value="Follow up with Institutes">Follow up with Institutes</option>
                   <option value="Campaigns conducted">Campaigns conducted</option>
                   <option value="Participation in conferences">Participation in conferences</option>
-                  <option value="Meetings with Hospitals">Meetings with Hospitals</option>
                   <option value="Follow up with Hospitals">Follow up with Hospitals</option>
                 </select>
               </label>

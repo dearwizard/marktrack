@@ -23,7 +23,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const showSidebar =
     pathname?.startsWith('/marketer') ||
     pathname?.startsWith('/admin') ||
-    pathname?.startsWith('/dashboard');
+    pathname?.startsWith('/dashboard') ||
+    pathname?.startsWith('/profiles');
   const role = pathname?.startsWith('/admin')
     ? 'admin'
     : pathname?.startsWith('/marketer')

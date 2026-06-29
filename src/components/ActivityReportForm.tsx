@@ -22,23 +22,6 @@ interface Activity {
 
 const ACTIVITIES: Activity[] = [
   {
-    id: 'meetings-institutes',
-    name: 'Meetings with Institutes',
-    kpi: 'No. of Meetings coordinated',
-    fields: [
-      { name: 'institution', label: 'Institution', type: 'text', required: true },
-      { name: 'location', label: 'Location', type: 'text', required: true },
-      { name: 'finalYearStudents', label: 'Number of Final year students', type: 'number', required: true },
-      { name: 'headOfInstitute', label: 'Head of Institute', type: 'text', required: true },
-      { name: 'headContact', label: 'Head Contact', type: 'text', required: true },
-      { name: 'spocFromInstitute', label: 'SPOC from Institute', type: 'text', required: false },
-      { name: 'spocContact', label: 'SPOC Contact', type: 'text', required: false },
-      { name: 'spocEmail', label: 'SPOC email', type: 'text', required: false },
-      { name: 'costOfVisit', label: 'Cost of Visit', type: 'number', required: false },
-      { name: 'marketingObservation', label: 'Marketing Observation', type: 'textarea', required: false },
-    ],
-  },
-  {
     id: 'followup-institutes',
     name: 'Follow up with Institutes',
     kpi: 'No. of Follow-Ups',
@@ -77,24 +60,6 @@ const ACTIVITIES: Activity[] = [
       { name: 'participants', label: 'No. Participants of Conf.', type: 'number', required: true },
       { name: 'footFalls', label: 'foot falls of participants', type: 'number', required: false },
       { name: 'registrations', label: 'No. of registrations', type: 'number', required: false },
-      { name: 'costOfVisit', label: 'Cost of Visit', type: 'number', required: false },
-      { name: 'marketingObservation', label: 'Marketing Observation', type: 'textarea', required: false },
-    ],
-  },
-  {
-    id: 'meetings-hospitals',
-    name: 'Meetings with Hospitals',
-    kpi: 'No. of Meetings coordinated',
-    fields: [
-      { name: 'hospitalName', label: 'Hospital Name', type: 'text', required: true },
-      { name: 'location', label: 'Location', type: 'text', required: true },
-      { name: 'beds', label: 'No. of Beds', type: 'number', required: true },
-      { name: 'employees', label: 'No. of Employees', type: 'number', required: true },
-      { name: 'headOfHospital', label: 'Head of Hospital', type: 'text', required: true },
-      { name: 'contact', label: 'Contact', type: 'text', required: true },
-      { name: 'headOfHR', label: 'Head of HR', type: 'text', required: false },
-      { name: 'hrContact', label: 'HR Contact', type: 'text', required: false },
-      { name: 'emailOfContact', label: 'email of contact', type: 'text', required: false },
       { name: 'costOfVisit', label: 'Cost of Visit', type: 'number', required: false },
       { name: 'marketingObservation', label: 'Marketing Observation', type: 'textarea', required: false },
     ],

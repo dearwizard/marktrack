@@ -134,6 +134,18 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    ///////////////////////////////////////////////////////////////////////////
+    // profiles collection
+    // - Authenticated users may read profiles
+    // - Only marketers can create or update profiles
+    // - Only admins can delete profiles
+    ///////////////////////////////////////////////////////////////////////////
+    match /profiles/{profileId} {
+      allow read: if isAuth();
+      allow create, update: if isAuth() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'marketer';
+      allow delete: if isAdmin();
+    }
+
     // Fallback: deny everything else
     match /{document=**} {
       allow read, write: if false;

@@ -14,6 +14,7 @@ import {
   Home,
   Settings,
   LogOut,
+  Briefcase,
 } from 'lucide-react';
 import SettingsModal from './SettingsModal';
 
@@ -42,6 +43,12 @@ const NAV_CONFIG = {
         icon: FileText,
       },
       {
+        id: 'profiles',
+        name: 'Profiles',
+        href: '/profiles',
+        icon: Briefcase,
+      },
+      {
         id: 'analytics',
         name: 'Performance Analytics',
         href: '/marketer-analytics',
@@ -64,6 +71,12 @@ const NAV_CONFIG = {
         name: 'Reports',
         href: '/admin-reports',
         icon: FileText,
+      },
+      {
+        id: 'profiles',
+        name: 'Profiles',
+        href: '/profiles',
+        icon: Briefcase,
       },
       {
         id: 'analytics',

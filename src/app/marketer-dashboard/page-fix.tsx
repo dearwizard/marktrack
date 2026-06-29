@@ -34,7 +34,6 @@ export default function MarketerDashboardPage() {
   ];
 
   const donutData = [
-    { name: 'Meetings with Institutes', value: 10 },
     { name: 'Follow up with Institutes', value: 6 },
     { name: 'Campaigns Conducted', value: 8 },
     { name: 'Participation in Conferences', value: 4 },
